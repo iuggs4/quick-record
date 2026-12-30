@@ -385,7 +385,7 @@ function ledgerReadHarness(){
   const requests=[];
   const rendering=source.slice(source.indexOf('let homeDate ='),source.indexOf('function updateTodayShortcut('));
   const api=new Script(readFileSync(new URL('../model.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../calendar.js',import.meta.url),'utf8')+'\n'+rendering+
-    ';({renderHome,renderBills,setDate(value){selectedBillDate=value;},setView(value){billsView=value;},get selectedDate(){return selectedBillDate;}});').runInNewContext({
+    ';({renderHome,renderBills,shiftHomeMonth,setMonth(value){selectedHomeMonth=value;},setDate(value){selectedBillDate=value;},setView(value){billsView=value;},get selectedDate(){return selectedBillDate;}});').runInNewContext({
     Date:class extends Date{constructor(...args){super(...(args.length?args:[2026,9,26,12]));}},
     $:id=>elements[id],document,selectCalendarDate(){},storage:{all:()=>new Promise((resolve,reject)=>requests.push({resolve,reject}))},
     money:amount=>(amount/100).toFixed(2),billsView:'timeline',selectedBillDate:'2026-10-15',editingList:true,openBillEditor(){}
@@ -600,10 +600,43 @@ test('鼠标拖动时间轴后按速度滑向日期，阻止误点击并保留�
   const touch={...event('pointerdown',200,200),pointerType:'touch'};handlers.pointerdown(touch);handlers.pointermove({...touch,clientX:100});assert.equal(rail.scrollLeft,792);
 });
 
+test('时间轴键盘仅选中日可Tab进入，左右选择及跨月保留焦点且不越日期边界',()=>{
+  const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+  const timeline=source.slice(source.indexOf('function timelineStep('),source.indexOf('function enableMouseTimeline('));
+  const document={activeElement:null,createElement:tag=>element(tag)};
+  function element(tag){return {children:[],dataset:{},attributes:{},tabIndex:tag==='button'?0:-1,style:{setProperty(){}},
+    append(...nodes){this.children.push(...nodes);},contains(node){return this.children.includes(node);},
+    replaceChildren(){if(this.contains(document.activeElement))document.activeElement=null;this.children=[];},
+    setAttribute(name,value){this.attributes[name]=value;},focus(){document.activeElement=this;}
+  };}
+  const rail=element();rail.clientWidth=386;rail.scrollLeft=0;rail.scrollTo=options=>{rail.scrollLeft=options.left;};
+  const context={document,page:'bills',billsView:'timeline',selectedBillDate:'2026-10-15',dateFromDay,monthDates,
+    $:id=>id==='date-timeline'?rail:{},updateTodayShortcut(){},renderBills(){}};
+  const api=new Script(timeline+';({renderTimeline,settleTimeline});').runInNewContext(context);
+  function selected(){
+    const stops=rail.children.filter(button=>button.tabIndex===0);
+    assert.equal(stops.length,1);assert.equal(stops[0].dataset.date,context.selectedBillDate);
+    assert.equal(stops[0].attributes['aria-pressed'],'true');return stops[0];
+  }
+  function press(key,expected){
+    let prevented=false;
+    document.activeElement.onkeydown({key,preventDefault(){prevented=true;}});
+    assert.equal(prevented,key!=='Tab');assert.equal(context.selectedBillDate,expected);
+    assert.equal(document.activeElement,selected());
+  }
+  api.renderTimeline();selected().focus();
+  press('Tab','2026-10-15');press('ArrowRight','2026-10-16');press('ArrowLeft','2026-10-15');
+  context.selectedBillDate='2026-10-31';api.renderTimeline();
+  assert.equal(document.activeElement,selected());press('ArrowRight','2026-11-01');press('ArrowLeft','2026-10-31');
+  for(const [date,key] of [['0100-01-01','ArrowLeft'],['9999-12-31','ArrowRight']]){
+    context.selectedBillDate=date;api.renderTimeline();assert.equal(document.activeElement,selected());press(key,date);
+  }
+});
+
 test('时间轴无月份箭头，刻度居中最高且向两侧对称变短，日期可跨月',()=>{
   const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
   const rendering=source.slice(source.indexOf('function timelineStep('),source.indexOf('function settleTimeline('));
-  const element=()=>({children:[],dataset:{},style:{setProperty(name,value){this[name]=value;}},append(...nodes){this.children.push(...nodes);},replaceChildren(){this.children=[];},setAttribute(){}});
+  const element=()=>({children:[],dataset:{},style:{setProperty(name,value){this[name]=value;}},append(...nodes){this.children.push(...nodes);},contains(node){return this.children.includes(node);},replaceChildren(){this.children=[];},setAttribute(){}});
   const rail=element();rail.clientWidth=386;rail.scrollLeft=0;rail.scrollTo=options=>{rail.scrollLeft=options.left;};
   const context={updateTodayShortcut:()=>{},billsView:'timeline',selectedBillDate:'2026-01-01',dateFromDay,monthDates,$:id=>id==='date-timeline'?rail:{},document:{createElement:element}};
   new Script(rendering+';renderTimeline();').runInNewContext(context);
@@ -708,4 +741,45 @@ test('回到今天优先平滑滚动，跨远月时滑入，减少动态效果�
   assert.equal(rail.target.left,72);assert.equal(rail.target.behavior,'smooth');assert.equal(rendered,0);
   rail.children=[];run.runInNewContext(context);assert.equal(context.selectedBillDate,'2026-10-19');assert.equal(animated,1);
   reduced=true;context.selectedBillDate='2026-09-01';run.runInNewContext(context);assert.equal(context.selectedBillDate,'2026-10-19');assert.equal(animated,1);assert.equal(rendered,2);
+});
+
+
+test('月度卡片切月独立于当月钱包，刷新保留月份且快速切换只显示最新结果',async()=>{
+  const {api,elements,requests}=ledgerReadHarness();
+  const bills=[{amount:300,createdAt:new Date(2026,9,26,12).toISOString()},
+    {amount:500,type:'income',createdAt:new Date(2026,9,26,12).toISOString()},
+    {amount:700,createdAt:new Date(2026,8,1,12).toISOString()},
+    {amount:200,type:'income',createdAt:new Date(2026,8,1,12).toISOString()}];
+  let pending=api.renderHome();requests.at(-1).resolve(bills);await pending;
+  pending=api.shiftHomeMonth(-1);requests.at(-1).resolve(bills);await pending;
+  assert.equal(elements['home-month'].textContent,'2026/9');
+  assert.equal(elements['home-expense'].textContent,'¥7.00');assert.equal(elements['home-income'].textContent,'2.00');
+  assert.equal(elements['wallet-expense'].textContent,'3.00');assert.equal(elements['wallet-remaining'].textContent,'1502.00');
+  pending=api.renderHome();requests.at(-1).resolve(bills);await pending;
+  assert.equal(elements['home-month'].textContent,'2026/9');
+  const older=api.shiftHomeMonth(-1),oldRequest=requests.at(-1),latest=api.shiftHomeMonth(-1);
+  requests.at(-1).resolve(bills);await latest;oldRequest.resolve(bills);await older;
+  assert.equal(elements['home-month'].textContent,'2026/7');assert.equal(elements['home-expense'].textContent,'¥0.00');
+  api.setMonth('2026-01');pending=api.shiftHomeMonth(-1);requests.at(-1).resolve(bills);await pending;
+  assert.equal(elements['home-month'].textContent,'2025/12');
+  api.setMonth('0100-01');const count=requests.length;assert.equal(api.shiftHomeMonth(-1),undefined);assert.equal(requests.length,count);
+  api.setMonth(null);assert.equal(api.shiftHomeMonth(1),undefined);assert.equal(requests.length,count);
+  pending=api.shiftHomeMonth(-1);requests.at(-1).reject(new Error('读取失败'));await pending;
+  assert.equal(elements['home-month'].textContent,'2025/12');assert.equal(elements.home.dataset.readState,'error');
+  pending=api.renderHome();requests.at(-1).resolve(bills);await pending;assert.equal(elements['home-month'].textContent,'2026/9');
+});
+
+test('整张月度卡片横向拖动切月，纵向滚动、短拖、取消和Tab不切月',()=>{
+  const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+  const binding=source.slice(source.indexOf('function enableMonthlySwipe('),source.indexOf('function renderDailyChart('));
+  const handlers={},shifts=[],card={style:{},captured:false,addEventListener(name,callback){handlers[name]=callback;},
+    setPointerCapture(){this.captured=true;},hasPointerCapture(){return this.captured;},releasePointerCapture(){this.captured=false;}};
+  new Script(binding+';enableMonthlySwipe(card);').runInNewContext({card,shiftHomeMonth:direction=>shifts.push(direction)});
+  const event=(type,x,y=0)=>({type,pointerId:1,button:0,clientX:x,clientY:y});
+  const drag=(x,y=0,type='pointerup')=>{handlers.pointerdown(event('pointerdown',100));handlers.pointermove(event('pointermove',x,y));handlers[type](event(type,x,y));};
+  drag(160);drag(40);assert.deepEqual(shifts,[-1,1]);assert.equal(card.style.transform,'');assert.equal(card.captured,false);
+  drag(120);drag(160,100);drag(170,0,'pointercancel');assert.deepEqual(shifts,[-1,1]);assert.equal(card.style.transform,'');
+  handlers.pointerdown(event('pointerdown',100));handlers.pointerleave();handlers.pointermove(event('pointermove',170));handlers.pointerup(event('pointerup',170));assert.equal(shifts.length,2);
+  let prevented=false;handlers.keydown({key:'Tab',preventDefault(){prevented=true;}});assert.equal(prevented,false);
+  handlers.keydown({key:'ArrowLeft',preventDefault(){prevented=true;}});assert.equal(prevented,true);assert.deepEqual(shifts,[-1,1,-1]);
 });

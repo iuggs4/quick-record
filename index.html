@@ -1,33 +1,232 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><title>Quick Record</title><meta name="apple-mobile-web-app-title" content="Quick Record"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="stylesheet" href="style.css"></head><body>
-<main><section id="home" aria-label="首页"><div class="read-status"><span id="home-read-status" role="status" aria-live="polite" aria-atomic="true"></span><button id="home-retry" type="button" aria-label="重新读取首页账单" hidden>重试</button></div><div id="home-cards" aria-label="首页卡片"><div class="card monthly-card"><time id="home-month"></time><strong id="home-expense" aria-label="当月支出">—</strong><div class="monthly-footer"><span>Income: <span id="home-income">—</span></span><span>Expense: <span id="home-expense-detail">—</span></span></div></div><div class="card wallet-card" aria-label="当月钱包"><div class="wallet-heading"><span>Budget <strong>1500</strong></span><span>Remaining <strong id="wallet-remaining">—</strong></span></div><progress id="wallet-progress" max="150000" value="0" aria-label="当月钱包剩余额度" hidden></progress><div class="wallet-footer">Expend <strong id="wallet-expense">—</strong></div></div><div class="card daily-chart-card"><h2>每日花费</h2><p id="weekly-summary" class="muted">花费 — 元</p><div id="daily-chart" role="list" aria-label="最近七天每日支出"></div></div><div class="card overview-card" aria-label="花费概览"><div id="daily-overview"></div></div></div></section>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#F2F4F8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Quick Record</title>
+  <meta name="apple-mobile-web-app-title" content="Quick Record">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+        <rect width="40" height="40" rx="13" fill="currentColor"/>
+        <path d="M10 12a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v19l-5-3-5 3-5-3-5 3Z" fill="white"/>
+        <path d="M15 15h10m-10 6h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      Quick Record
+    </div>
+    <div class="meta">
+      <span id="offline" role="status"></span>
+      <time id="today"></time>
+    </div>
+  </header>
+  <section id="home" aria-label="首页">
+    <div class="read-status">
+      <span id="home-read-status" role="status" aria-live="polite" aria-atomic="true"></span>
+      <button id="home-retry" type="button" aria-label="重新读取首页账单" hidden>重试</button>
+    </div>
+    <div id="home-cards" aria-label="首页卡片">
+      <div id="monthly-card" class="card monthly-card" role="group" tabindex="0" aria-label="月度收支，左右滑动或按左右方向键切换月份">
+        <svg class="landscape" viewBox="0 0 360 220" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+              <stop stop-color="#fff"/><stop offset="1" stop-color="#dde8ff"/>
+            </linearGradient>
+            <linearGradient id="mist">
+              <stop stop-color="white"/><stop offset=".52" stop-color="white" stop-opacity=".72"/><stop offset=".84" stop-color="white" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="lake" x2="0" y2="1">
+              <stop stop-color="#e4eeff"/><stop offset="1" stop-color="#b4c9f9"/>
+            </linearGradient>
+            <path id="pine" d="m0 0-4 12h2l-5 10h3l-6 11H10L4 22h3L2 12h2Z"/>
+          </defs>
+          <path fill="url(#sky)" d="M0 0h360v220H0z"/>
+          <circle cx="249" cy="99" r="33" fill="#ffe1d3"/>
+          <path d="M142 93h83m37-8h51m-145 18h45" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" opacity=".64"/>
+          <path fill="#d7e0fa" d="M0 151 96 110l40 9 34-18 45 27 16-5 65 24 64-17v90H0Z"/>
+          <path fill="#bcccf5" d="M80 150q68-34 103-20t75-5l37-20 16 6 49-31v140H80Z"/>
+          <path fill="#a3b9f1" d="M0 169q106-53 164-30t90 18l106-49v112H0Z"/>
+          <path fill="#829de3" d="M195 164q65-19 78-28t35-11l52-26v121H195Z"/>
+          <path fill="url(#lake)" d="M0 161h360v59H0z"/>
+          <path stroke="#f5f8ff" stroke-linecap="round" stroke-width="2" d="M204 168h57m-12 5h19m-47 7h33m-17 8h11m-83 8h60"/>
+          <g fill="#6885ce">
+            <path d="M360 137q-17 1-40 11t-67 16h107Z"/>
+            <use href="#pine" transform="translate(346 107) scale(1.1)"/><use href="#pine" transform="translate(334 124) scale(.68)"/><use href="#pine" transform="translate(318 131) scale(.62)"/>
+          </g>
+          <g fill="#526fba">
+            <path d="M360 163q-17 23-48 27t-45 14l-59 16h152Z"/>
+            <use href="#pine" transform="translate(351 117) scale(1.85)"/><use href="#pine" transform="translate(330 141) scale(1.42)"/><use href="#pine" transform="translate(311 159) scale(1.04)"/><use href="#pine" transform="translate(294 174) scale(.7)"/>
+          </g>
+          <path d="M0 0h360v220H0Z" fill="url(#mist)"/>
+          <path d="M199 74q5-1 9 4 2-6 8-7m-32 16q4-1 6 2 2-4 6-5m30-22 5 2 4-4" fill="none" stroke="#7489c6" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <header>
+          <h2><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-12 5h3"/></svg></span>月度支出</h2>
+          <div class="month-step">
+            <button id="home-prev" aria-label="上个月">‹</button>
+            <time id="home-month" aria-live="polite"></time>
+            <button id="home-next" aria-label="下个月" disabled>›</button>
+          </div>
+        </header>
+        <strong id="home-expense" class="kpi" aria-label="所选月份支出">—</strong>
+        <div class="monthly-footer">
+          <div><span class="tag income">↙ 收入</span><strong id="home-income">—</strong></div>
+          <div><span class="tag expense">↗ 支出</span><strong id="home-expense-detail">—</strong></div>
+        </div>
+      </div>
+      <div class="card wallet-card" aria-label="当月钱包">
+        <header>
+          <h2><span class="tile income"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8H5a2 2 0 0 1 0-4h12v4M3 6v12a2 2 0 0 0 2 2h14V8m1 4h-5v4h5z"/></svg></span>本月可用</h2>
+          <span class="badge">预算 ¥1,500</span>
+        </header>
+        <strong id="wallet-remaining" class="kpi">—</strong>
+        <progress id="wallet-progress" max="150000" value="0" aria-label="当月钱包剩余额度" hidden></progress>
+        <div class="wallet-footer">本月已支出 <strong id="wallet-expense">—</strong></div>
+      </div>
+      <div class="card daily-chart-card">
+        <header>
+          <h2><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-6m7 6V5m7 14V9" stroke-width="3"/></svg></span>每日花费</h2>
+          <span class="badge">近 7 天</span>
+        </header>
+        <p id="weekly-summary" class="muted">花费 — 元</p>
+        <div id="daily-chart" role="list" aria-label="最近七天每日支出"></div>
+      </div>
+      <div class="card overview-card" aria-label="花费概览">
+        <header>
+          <h2><span class="tile expense"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17l-3-2-4 2-4-2-3 2zM9 9h6m-6 5h4"/></svg></span>今日明细</h2>
+          <button id="view-bills">查看账单 <span aria-hidden="true">›</span></button>
+        </header>
+        <div id="daily-overview"></div>
+        <div class="empty-day">
+          <svg viewBox="0 0 148 100" width="148" height="100" aria-hidden="true">
+            <ellipse cx="75" cy="85" rx="57" ry="6" fill="#edf1fa"/>
+            <circle cx="73" cy="49" r="41" fill="#f3f6ff"/>
+            <path d="M28 23v10m-5-5h10m89 25v7m-3.5-3.5h7" stroke="#a0b4ee" stroke-width="2.5" stroke-linecap="round"/>
+            <g transform="translate(54 14) rotate(11)">
+              <rect width="54" height="65" y="4" rx="7" fill="#94aaed"/>
+              <rect width="54" height="65" rx="7" fill="#cedaff"/>
+              <rect x="6" y="1" width="48" height="61" rx="6" fill="#fff" stroke="#dbe4fb"/>
+              <path d="M2 14h8M2 26h8M2 38h8M2 50h8" stroke="#8299e0" stroke-width="4" stroke-linecap="round"/>
+              <path d="M19 18h24m-24 9h17m-17 9h22" stroke="#d6dff7" stroke-width="4" stroke-linecap="round"/>
+              <path d="M32 1v14l5-4 5 4V1" fill="#f9b6a4"/>
+            </g>
+            <g transform="translate(111 34) rotate(38)">
+              <rect width="10" height="44" rx="3" fill="#859be7"/><path fill="#596ecb" d="M0 8h10v4H0z"/><path fill="#ffd9bc" d="m0 43 5 11 5-11z"/><path fill="#667bc8" d="m3 50 2 4 2-4z"/>
+            </g>
+          </svg>
+          <p>今天还没有支出</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
-<section id="bills" hidden><header><h1>账单</h1><div class="bill-menu"><button id="finish-editing" hidden>完成编辑</button><button id="more" aria-label="更多：编辑账单" aria-controls="more-menu" aria-expanded="false">•••</button><div id="more-menu" class="card" hidden><button id="edit-bills" aria-pressed="false">编辑</button><div id="menu-extra"></div></div></div></header><div class="bill-timeline" aria-label="按日期查看账单"><div class="timeline-heading"><label class="month-selector"><strong id="timeline-month"></strong><input id="month-picker" type="month" min="0100-01" max="9999-12" aria-label="选择月份"></label><button id="back-to-today" aria-label="回到今天" title="回到今天" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 10a8 8 0 1 1 1.4 7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="bill-view-switch" role="group" aria-label="账单查看方式"><button id="timeline-view" type="button" aria-pressed="true">时间轴</button><button id="calendar-toggle" type="button" aria-pressed="false">月历</button></div><div id="date-timeline" role="group" aria-label="滑动选择日期"></div><section id="calendar-view" aria-label="消费日历" hidden><div class="calendar-weekdays" aria-hidden="true"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span>周六</span><span>周日</span></div><div id="calendar-days" role="group" aria-label="选择日期"></div><p id="calendar-summary" role="status" aria-live="polite"></p><p id="calendar-legend" class="muted"></p></section><p id="timeline-status" class="sr-only" role="status"></p></div><div class="read-status"><span id="bills-read-status" role="status" aria-live="polite" aria-atomic="true"></span><button id="bills-retry" type="button" aria-label="重新读取所选日期账单" hidden>重试</button></div><div id="bill-list"></div><div id="bill-actions"></div></section>
-<p id="notice" role="status" aria-live="polite"></p><p id="offline" class="muted"></p></main><dialog id="entry" aria-labelledby="quick-add-title"><div class="sheet-handle" aria-hidden="true"></div><header class="sheet-heading"><h1 id="quick-add-title">Quick Add</h1><button id="close-entry" aria-label="关闭记账面板" autofocus><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6L18 18M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></header><div id="entry-main"><div id="entry-tabs" role="tablist" aria-label="收支类型" data-type="expense"><span class="entry-slider" aria-hidden="true"></span><button id="expend-tab" role="tab" aria-selected="true" aria-controls="expense-panel" data-type="expense">Expend</button><button id="income-tab" role="tab" aria-selected="false" aria-controls="income-panel" data-type="income" tabindex="-1">Income</button></div><section id="template-bar" aria-label="常用模板"><div id="template-list" role="group" aria-label="当前收支模板"></div><div class="template-actions"><button id="add-template" type="button">添加模板</button><button id="manage-templates" type="button">管理</button></div><div class="template-feedback"><p id="template-status" role="status" aria-live="polite"></p><button id="retry-templates" type="button" hidden>重试</button></div></section><label id="edit-date-field" class="edit-date-field"><span>日期</span><input id="edit-date" type="date" min="0100-01-01" max="9999-12-31" required></label><div id="expense-panel" class="card" role="tabpanel" aria-labelledby="expend-tab"><div class="amount-field"><span aria-hidden="true">¥</span><div class="amount-input"><span id="amount-measure" class="amount-measure" aria-hidden="true">0.0</span><input id="amount" type="text" inputmode="decimal" enterkeyhint="done" placeholder="0.0" autocomplete="off" spellcheck="false" aria-label="支出金额（元）"></div></div><fieldset><legend>Category</legend><div id="categories"></div></fieldset><div id="form-extra"></div><button class="primary" id="save">完成</button></div><div id="income-panel" class="card" role="tabpanel" aria-labelledby="income-tab" hidden><div class="amount-field"><span aria-hidden="true">¥</span><div class="amount-input"><span id="income-amount-measure" class="amount-measure" aria-hidden="true">0.0</span><input id="income-amount" type="text" inputmode="decimal" enterkeyhint="done" placeholder="0.0" autocomplete="off" spellcheck="false" aria-label="收入金额（元）"></div></div><fieldset><legend>Category</legend><div id="income-categories"></div></fieldset><button class="primary" id="income-save">完成</button></div></div><section id="template-manager" aria-label="管理常用模板" hidden><button id="template-back" type="button">返回记账</button><div id="template-items" aria-label="已保存的模板"></div><div id="template-form"><label>模板名称<input id="template-name" type="text" autocomplete="off" aria-describedby="template-name-hint"></label><small id="template-name-hint">1至12个字，最多12个模板</small><label>收支类型<select id="template-type"><option value="expense">支出</option><option value="income">收入</option></select></label><label>分类<select id="template-category"></select></label><label>金额（元）<input id="template-amount" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"></label><div class="template-actions"><button id="template-save" class="primary" type="button">保存模板</button><button id="template-cancel" type="button">取消修改</button></div></div><p id="template-manager-status" role="status" aria-live="polite"></p></section><p id="entry-notice" role="status" aria-live="polite"></p></dialog>
-<nav aria-label="主导航"><button data-page="home" aria-label="首页" aria-current="page"><span aria-hidden="true">⌂</span></button><button data-page="entry" aria-label="记一笔"><span aria-hidden="true">＋</span></button><button data-page="bills" aria-label="账单"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" focusable="false"><path d="M5 6H19M5 12H19M5 18H19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></button></nav><script src="model.js"></script><script src="storage.js"></script><script src="calendar.js"></script><script src="templates.js"></script><script src="app.js"></script></body></html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  <section id="bills" aria-label="账单" hidden>
+    <header class="bill-header">
+      <h1>账单</h1>
+      <div class="bill-menu">
+        <button id="finish-editing" hidden>完成编辑</button>
+        <button id="more" aria-label="更多：编辑账单" aria-controls="more-menu" aria-expanded="false">•••</button>
+        <div id="more-menu" class="card" hidden>
+          <button id="edit-bills" aria-pressed="false">编辑</button>
+          <div id="menu-extra"></div>
+        </div>
+      </div>
+    </header>
+    <div class="timeline-heading">
+      <label class="month-selector">
+        <strong id="timeline-month"></strong>
+        <input id="month-picker" type="month" min="0100-01" max="9999-12" aria-label="选择月份">
+      </label>
+      <button id="back-to-today" aria-label="回到今天" title="回到今天" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.4 7M4 4v6h6"/></svg></button>
+      <div class="bill-view-switch segmented" role="group" aria-label="账单查看方式">
+        <button id="timeline-view" type="button" aria-pressed="true">时间轴</button>
+        <button id="calendar-toggle" type="button" aria-pressed="false">月历</button>
+      </div>
+    </div>
+    <div class="bill-timeline card" aria-label="按日期查看账单">
+      <div id="date-timeline" role="group" aria-label="滑动选择日期"></div>
+      <section id="calendar-view" aria-label="消费日历" hidden>
+        <div class="calendar-weekdays" aria-hidden="true"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span>周六</span><span>周日</span></div>
+        <div id="calendar-days" role="group" aria-label="选择日期"></div>
+        <p id="calendar-summary" role="status" aria-live="polite"></p>
+        <p id="calendar-legend" class="muted"></p>
+      </section>
+      <p id="timeline-status" class="sr-only" role="status"></p>
+    </div>
+    <div class="read-status">
+      <span id="bills-read-status" role="status" aria-live="polite" aria-atomic="true"></span>
+      <button id="bills-retry" type="button" aria-label="重新读取所选日期账单" hidden>重试</button>
+    </div>
+    <div id="bill-list"></div>
+    <div id="bill-actions"></div>
+  </section>
+  <p id="notice" role="status" aria-live="polite"></p>
+</main>
+<dialog id="entry" aria-labelledby="quick-add-title">
+  <header class="sheet-heading">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <h1 id="quick-add-title">Quick Add</h1>
+    <button id="close-entry" aria-label="关闭记账面板" autofocus><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6L18 18M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  </header>
+  <div id="entry-main" class="sheet-content">
+    <div id="entry-tabs" class="segmented" role="tablist" aria-label="收支类型" data-type="expense">
+      <button id="expend-tab" role="tab" aria-selected="true" aria-controls="expense-panel" data-type="expense" title="Expend">支出</button>
+      <button id="income-tab" role="tab" aria-selected="false" aria-controls="income-panel" data-type="income" tabindex="-1" title="Income">收入</button>
+    </div>
+    <section id="template-bar" aria-label="常用模板">
+      <div id="template-list" role="group" aria-label="当前收支模板"></div>
+      <div class="template-actions"><button id="add-template" type="button">＋ 添加模板</button><button id="manage-templates" type="button">管理</button></div>
+      <div class="template-feedback"><p id="template-status" role="status" aria-live="polite"></p><button id="retry-templates" type="button" hidden>重试</button></div>
+    </section>
+    <label id="edit-date-field" class="edit-date-field"><span>日期</span><input id="edit-date" type="date" min="0100-01-01" max="9999-12-31" required></label>
+    <div id="expense-panel" class="card" role="tabpanel" aria-labelledby="expend-tab">
+      <div class="amount-field"><span aria-hidden="true">¥</span><div class="amount-input"><span id="amount-measure" class="amount-measure" aria-hidden="true">0.0</span><input id="amount" type="text" inputmode="decimal" enterkeyhint="done" placeholder="0.0" autocomplete="off" spellcheck="false" aria-label="支出金额（元）"></div></div>
+      <fieldset><legend>分类</legend><div id="categories"></div></fieldset><div id="form-extra"></div>
+      <button class="primary" id="save">完成</button>
+    </div>
+    <div id="income-panel" class="card" role="tabpanel" aria-labelledby="income-tab" hidden>
+      <div class="amount-field"><span aria-hidden="true">¥</span><div class="amount-input"><span id="income-amount-measure" class="amount-measure" aria-hidden="true">0.0</span><input id="income-amount" type="text" inputmode="decimal" enterkeyhint="done" placeholder="0.0" autocomplete="off" spellcheck="false" aria-label="收入金额（元）"></div></div>
+      <fieldset><legend>分类</legend><div id="income-categories"></div></fieldset>
+      <button class="primary" id="income-save">完成</button>
+    </div>
+  </div>
+  <section id="template-manager" aria-label="管理常用模板" hidden>
+    <div class="sheet-content">
+      <button id="template-back" type="button">返回记账</button>
+      <div id="template-items" aria-label="已保存的模板"></div>
+      <div id="template-form">
+        <label>模板名称<input id="template-name" type="text" autocomplete="off" aria-describedby="template-name-hint"></label>
+        <small id="template-name-hint">1至12个字，最多12个模板</small>
+        <label>收支类型<select id="template-type"><option value="expense">支出</option><option value="income">收入</option></select></label>
+        <label>分类<select id="template-category"></select></label>
+        <label>金额（元）<input id="template-amount" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"></label>
+        <div class="template-actions"><button id="template-save" class="primary" type="button">保存模板</button><button id="template-cancel" type="button">取消修改</button></div>
+      </div>
+    </div>
+    <p id="template-manager-status" role="status" aria-live="polite"></p>
+  </section>
+  <p id="entry-notice" role="status" aria-live="polite"></p>
+</dialog>
+<nav aria-label="主导航">
+  <button data-page="home" aria-label="首页" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2z"/></svg>首页
+  </button>
+  <button data-page="entry" aria-label="记一笔"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+  <button data-page="bills" aria-label="账单">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a2 2 0 0 1 2 2v15l-3-1.5-4 1.5-4-1.5L5 20.5v-15a2 2 0 0 1 2-2Z M8.5 8h7M8.5 12h7"/></svg>账单
+  </button>
+</nav>
+<script src="model.js"></script>
+<script src="storage.js"></script>
+<script src="calendar.js"></script>
+<script src="templates.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
